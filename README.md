@@ -16,6 +16,7 @@ Local NVR bridge for Google Nest cameras using Google SDM API, go2rtc, Frigate N
 3. **QNAP NFSv4.1**: Network filesystem for recording storage (`/recordings` 7-day, `/clips` 30-day)
 4. **MQTT / Home Assistant**: Mosquitto MQTT broker for status/events, integration with Home Assistant
 5. **Google Nest Camera**: Camera(s) registered and accessible via SDM API
+6. **go2rtc keep-alive**: `scripts/keepalive.sh` runs as a sidecar, pinging the go2rtc stream API every 240s to bypass the 300s WebRTC TTL
 
 ## Architecture & Data Flow
 
@@ -39,7 +40,7 @@ See `docs/config/` for sanitized configuration examples:
 
 go2rtc bridges the Nest camera SDM stream using WebRTC with a 300s TTL, and periodic keep-alives must be enabled to sustain the connection.
 
-- Camera stream drops after ~5 minutes: confirm `go2rtc.yaml` has `keepalive` enabled and the WebRTC source points at the SDM-provided URL (not the Nest camera IP directly).
+- Camera stream drops after ~5 minutes: confirm `go2rtc.yaml` has the `nest_cam` stream outputting to `rtsp://:8554/nest_cam`, the WebRTC source points at the SDM-provided URL (not the Nest camera IP directly), and the `keepalive` sidecar service is running (pings every 240s).
 - `ERR_WEBRTC_TIMEOUT` or `stream_closed` errors: increase or enable keep-alive interval in `go2rtc.yaml`, and verify the SDM API credentials are valid and not expired (rotate refresh tokens via Google Cloud console).
 - High latency or black frames: confirm the Raspberry Pi has enough CPU headroom for WebRTC transcoding; consider limiting Frigate's detector to 5fps as documented.
 

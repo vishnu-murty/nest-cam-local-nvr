@@ -1,20 +1,36 @@
 # go2rtc SDM configuration
 # Sanitized template — replace placeholder values with your own.
+#
+# Replace with your Nest camera credentials obtained via Google SDM API:
+#   NEST_SDM_WEBRTC_URL  — WebRTC stream URL returned by the SDM API
+#   NEST_CAMERA_ID       — your SDM device ID
 
-# Replace with your Nest camera credentials obtained via Google SDM API
-# NEST_CAMERA_ID: your SDM device ID
-# NEST_ACCESS_TOKEN: your SDM OAuth2 access token
+# Listeners (must match docker-compose.yml port mappings)
+api:
+  listen: :1985   # go2rtc API / UI
+
+rtsp:
+  listeners:
+    - :8554       # RTSP loopback
+
+webrtc:
+  listeners:
+    - :8555       # WebRTC
 
 streams:
   nest_cam:
+    # Acquire the WebRTC stream from the Google SDM API.
+    # Replace `camera-name` with your SDM device's WebRTC feed URL.
     - input: webrtc://camera-name/feed
-      debug:
-        - listen
     - output:
-        - rtsp://:8554/stream
-        - webrtc://:8555/stream
+        # Local RTSP loopback consumed by Frigate: rtsp://127.0.0.1:8554/nest_cam
+        - rtsp://:8554/nest_cam
+        # Optional WebRTC re-publish for other clients
+        - webrtc://:8555/nest_cam
 
-# WebRTC settings
-# go2rtc uses a default WebRTC TTL of 300s.
-# Keep-alive is handled internally to maintain the connection.
-# Client should send keep-alive ping every 240s to prevent session expiry.
+# WebRTC keep-alive
+# go2rtc holds the WebRTC session to the Nest cam behind a 300s TTL. An
+# external keep-alive sidecar (scripts/keepalive.sh + the `keepalive`
+# service in docker-compose.yml) pings the go2rtc stream API every 240s,
+# before the 300s TTL expires, so the WebRTC session stays alive.
+# See docs/architecture.md#webrtc-300s-ttl--240s-keep-alive-sequence.
