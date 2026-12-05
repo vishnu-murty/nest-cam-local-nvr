@@ -1,4 +1,4 @@
-# nest-cam-local-nvr
+# Nest Cam Local NVR
 
 Local NVR bridge for Google Nest cameras using Google SDM API, go2rtc, Frigate NVR, and NFS storage on Raspberry Pi.
 
