@@ -7,8 +7,22 @@ services:
       - ./go2rtc.yaml:/go2rtc.yaml:ro
     ports:
       - "1985:1985"   # go2rtc API/UI
-      - "8554:8554"   # RTSP
+      - "8554:8554"   # RTSP loopback (rtsp://127.0.0.1:8554/nest_cam)
       - "8555:8555"   # WebRTC
+
+  keepalive:
+    image: alpine:latest
+    container_name: nest-keepalive
+    restart: unless-stopped
+    volumes:
+      - ./scripts/keepalive.sh:/keepalive.sh:ro
+    entrypoint: ["sh", "/keepalive.sh"]
+    environment:
+      - GO2RTC_URL=http://go2rtc:1985
+      - STREAM=nest_cam
+      - KEEPALIVE_INTERVAL=240
+    depends_on:
+      - go2rtc
 
   frigate:
     image: blakeblackshear/frigate:stable
