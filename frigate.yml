@@ -28,7 +28,7 @@ camera:
         - vehicle
     # V4L2M2M path /dev/video11
     ffmpeg:
-      input_args: -f lavfi -i anullsrc -f rtsp -rtsp_transport tcp -i rtsp://go2rtc:8554/stream
+      input_args: -hwaccel v4l2m2m -hwaccel_device /dev/video11 -f lavfi -i anullsrc -f rtsp -rtsp_transport tcp -i rtsp://go2rtc:8554/stream
     # tmpfs ring buffer — writes to RAM, not SD card
     recordings:
       enabled: true
