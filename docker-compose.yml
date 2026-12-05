@@ -33,13 +33,16 @@ services:
     devices:
       - /dev/bus/usb:/dev/bus/usb
       - /dev/video11:/dev/video11
+    tmpfs:
+      - /tmp/cache:rw,size=512m,uid=1000,gid=1000
     volumes:
       - ./frigate.yml:/config/frigate.yml:ro
       - /etc/localtime:/etc/localtime:ro
-      - ./tmpfs-cache:/tmp/cache:rw
-      - ./recordings:/media/frigate/recordings:rw
+      - nfs-recordings:/media/frigate/recordings:rw
+      - nfs-clips:/media/frigate/clips:rw
     environment:
       - FRIGATE_CONFIG=/config/frigate.yml
+      - QNAP_NFS_ADDR=${QNAP_NFS_ADDR:-}
     ports:
       - "5000:5000"
 
@@ -67,3 +70,17 @@ services:
       - "8123:8123"
     depends_on:
       - mqtt
+
+volumes:
+  nfs-recordings:
+    driver: nfs
+    driver_opts:
+      type: nfs
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=4.1,hard,intr,rsize=1048576,wsize=1048576,_netdev"
+      device: ":/recordings"
+  nfs-clips:
+    driver: nfs
+    driver_opts:
+      type: nfs
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=4.1,hard,intr,rsize=1048576,wsize=1048576,_netdev"
+      device: ":/clips"
