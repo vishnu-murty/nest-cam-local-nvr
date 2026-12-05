@@ -1,0 +1,55 @@
+services:
+  go2rtc:
+    image: alexxit/go2rtc:latest
+    container_name: go2rtc
+    restart: unless-stopped
+    volumes:
+      - ./go2rtc.yaml:/go2rtc.yaml:ro
+    ports:
+      - "1985:1985"   # go2rtc API/UI
+      - "8554:8554"   # RTSP
+      - "8555:8555"   # WebRTC
+
+  frigate:
+    image: blakeblackshear/frigate:stable
+    container_name: frigate
+    restart: unless-stopped
+    privileged: true
+    shm_size: "256m"
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev/video11:/dev/video11
+    volumes:
+      - ./frigate.yml:/config/frigate.yml:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./tmpfs-cache:/tmp/cache:rw
+      - ./recordings:/media/frigate/recordings:rw
+    environment:
+      - FRIGATE_CONFIG=/config/frigate.yml
+    ports:
+      - "5000:5000"
+
+  mqtt:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto-data:/mosquitto/data:rw
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - ./homeassistant:/config:rw
+    environment:
+      - TZ=America/New_York
+    ports:
+      - "8123:8123"
+    depends_on:
+      - mqtt
