@@ -21,6 +21,11 @@ Local NVR bridge for Google Nest cameras using Google SDM API, go2rtc, Frigate N
 
 See `docs/architecture.md` for full Mermaid diagrams.
 
+## Architecture Diagrams
+
+![End-to-End Component Flowchart](./docs/images/flowchart.mmd)
+![WebRTC Keep-Alive Sequence](./docs/images/keepalive.mmd)
+
 ## Configuration Templates
 
 See `docs/config/` for sanitized configuration examples:
