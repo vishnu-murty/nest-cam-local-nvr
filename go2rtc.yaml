@@ -1,0 +1,20 @@
+# go2rtc SDM configuration
+# Sanitized template — replace placeholder values with your own.
+
+# Replace with your Nest camera credentials obtained via Google SDM API
+# NEST_CAMERA_ID: your SDM device ID
+# NEST_ACCESS_TOKEN: your SDM OAuth2 access token
+
+streams:
+  nest_cam:
+    - input: webrtc://camera-name/feed
+      debug:
+        - listen
+    - output:
+        - rtsp://:8554/stream
+        - webrtc://:8555/stream
+
+# WebRTC settings
+# go2rtc uses a default WebRTC TTL of 300s.
+# Keep-alive is handled internally to maintain the connection.
+# Client should send keep-alive ping every 240s to prevent session expiry.
