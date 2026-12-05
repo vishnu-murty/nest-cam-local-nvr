@@ -32,3 +32,21 @@ See `docs/config/` for sanitized configuration examples:
 - `docker-compose.yml` - Full service orchestration
 - `frigate.yml` - Frigate NVR camera and detector configuration
 - `go2rtc.yaml` - Google SDM to WebRTC bridge configuration
+
+## Troubleshooting
+
+### WebRTC 300s TTL (keep-alive / stream drops)
+
+go2rtc bridges the Nest camera SDM stream using WebRTC with a 300s TTL, and periodic keep-alives must be enabled to sustain the connection.
+
+- Camera stream drops after ~5 minutes: confirm `go2rtc.yaml` has `keepalive` enabled and the WebRTC source points at the SDM-provided URL (not the Nest camera IP directly).
+- `ERR_WEBRTC_TIMEOUT` or `stream_closed` errors: increase or enable keep-alive interval in `go2rtc.yaml`, and verify the SDM API credentials are valid and not expired (rotate refresh tokens via Google Cloud console).
+- High latency or black frames: confirm the Raspberry Pi has enough CPU headroom for WebRTC transcoding; consider limiting Frigate's detector to 5fps as documented.
+
+### NFS mount permission checks
+
+Recordings are stored over NFSv4.1 at `/recordings` and `/clips`.
+
+- `Permission denied` writing recordings: verify the NFS export allows the Pi's IP with `rw,sync,no_root_squash`, and that `/recordings` and `/clips` are writable by the UID/GID running the Frigate container.
+- Mount not appearing: run `showmount -e <nas-ip>` on the Pi to list exports, then `mount -t nfs -o nfsvers=4.1 <nas-ip>:/recordings /recordings` to test manually.
+- Stale mounts after reboot: add an `/etc/fstab` entry with `_netdev` and `nofail`, or mount via the Docker Compose service dependencies so Frigate starts only after the NFS share is available.
