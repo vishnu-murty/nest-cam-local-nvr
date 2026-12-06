@@ -25,7 +25,7 @@ services:
       - go2rtc
 
   frigate:
-    image: blakeblackshear/frigate:stable
+    image: ghcr.io/blakeblackshear/frigate:stable
     container_name: frigate
     restart: unless-stopped
     privileged: true
@@ -38,8 +38,8 @@ services:
     volumes:
       - ./frigate.yml:/config/frigate.yml:ro
       - /etc/localtime:/etc/localtime:ro
-      - nfs-recordings:/media/frigate/recordings:rw
-      - nfs-clips:/media/frigate/clips:rw
+      - ./media/recordings:/media/frigate/recordings:rw
+      - ./media/clips:/media/frigate/clips:rw
     environment:
       - FRIGATE_CONFIG=/config/frigate.yml
       - QNAP_NFS_ADDR=${QNAP_NFS_ADDR:-}
@@ -71,16 +71,32 @@ services:
     depends_on:
       - mqtt
 
+  telegram-alerts:
+    image: python:3.11-slim
+    container_name: nest-telegram-alerts
+    restart: unless-stopped
+    volumes:
+      - ./scripts/telegram_person_alert.py:/app/telegram_person_alert.py:ro
+    command: ["sh", "-c", "pip install --no-cache-dir paho-mqtt requests && python /app/telegram_person_alert.py"]
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - MQTT_HOST=mqtt
+      - FRIGATE_URL=http://frigate:5000
+    depends_on:
+      - mqtt
+      - frigate
+
 volumes:
   nfs-recordings:
-    driver: nfs
+    driver: local
     driver_opts:
       type: nfs
-      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=4.1,hard,intr,rsize=1048576,wsize=1048576,_netdev"
-      device: ":/recordings"
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=3,hard,rsize=1048576,wsize=1048576"
+      device: ":/Public/frigate/recordings"
   nfs-clips:
-    driver: nfs
+    driver: local
     driver_opts:
       type: nfs
-      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=4.1,hard,intr,rsize=1048576,wsize=1048576,_netdev"
-      device: ":/clips"
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=3,hard,rsize=1048576,wsize=1048576"
+      device: ":/Public/frigate/clips"
