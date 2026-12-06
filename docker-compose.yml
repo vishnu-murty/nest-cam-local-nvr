@@ -7,11 +7,25 @@ services:
       - ./go2rtc.yaml:/go2rtc.yaml:ro
     ports:
       - "1985:1985"   # go2rtc API/UI
-      - "8554:8554"   # RTSP
+      - "8554:8554"   # RTSP loopback (rtsp://127.0.0.1:8554/nest_cam)
       - "8555:8555"   # WebRTC
 
+  keepalive:
+    image: alpine:latest
+    container_name: nest-keepalive
+    restart: unless-stopped
+    volumes:
+      - ./scripts/keepalive.sh:/keepalive.sh:ro
+    entrypoint: ["sh", "/keepalive.sh"]
+    environment:
+      - GO2RTC_URL=http://go2rtc:1985
+      - STREAM=nest_cam
+      - KEEPALIVE_INTERVAL=240
+    depends_on:
+      - go2rtc
+
   frigate:
-    image: blakeblackshear/frigate:stable
+    image: ghcr.io/blakeblackshear/frigate:stable
     container_name: frigate
     restart: unless-stopped
     privileged: true
@@ -19,13 +33,16 @@ services:
     devices:
       - /dev/bus/usb:/dev/bus/usb
       - /dev/video11:/dev/video11
+    tmpfs:
+      - /tmp/cache:rw,size=512m,uid=1000,gid=1000
     volumes:
       - ./frigate.yml:/config/frigate.yml:ro
       - /etc/localtime:/etc/localtime:ro
-      - ./tmpfs-cache:/tmp/cache:rw
-      - ./recordings:/media/frigate/recordings:rw
+      - ./media/recordings:/media/frigate/recordings:rw
+      - ./media/clips:/media/frigate/clips:rw
     environment:
       - FRIGATE_CONFIG=/config/frigate.yml
+      - QNAP_NFS_ADDR=${QNAP_NFS_ADDR:-}
     ports:
       - "5000:5000"
 
@@ -53,3 +70,33 @@ services:
       - "8123:8123"
     depends_on:
       - mqtt
+
+  telegram-alerts:
+    image: python:3.11-slim
+    container_name: nest-telegram-alerts
+    restart: unless-stopped
+    volumes:
+      - ./scripts/telegram_person_alert.py:/app/telegram_person_alert.py:ro
+    command: ["sh", "-c", "pip install --no-cache-dir paho-mqtt requests && python /app/telegram_person_alert.py"]
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - MQTT_HOST=mqtt
+      - FRIGATE_URL=http://frigate:5000
+    depends_on:
+      - mqtt
+      - frigate
+
+volumes:
+  nfs-recordings:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=3,hard,rsize=1048576,wsize=1048576"
+      device: ":/Public/frigate/recordings"
+  nfs-clips:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${QNAP_NFS_ADDR},rw,nfsvers=3,hard,rsize=1048576,wsize=1048576"
+      device: ":/Public/frigate/clips"

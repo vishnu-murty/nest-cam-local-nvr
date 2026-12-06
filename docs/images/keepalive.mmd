@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant N as Nest Cam
+    participant G as go2rtc
+    participant F as Frigate NVR
+
+    Note over N,G: WebRTC session established (300s TTL)
+    G->>N: Start WebRTC stream
+    N-->>G: Stream connected
+    G->>F: RTSP stream available
+
+    loop Every 240s (before 300s TTL expires)
+        G->>N: Keep-alive ping
+        N-->>G: Keep-alive ack
+    end
+
+    Note over G: TTL timer resets on each keep-alive
+    F->>G: Request stream data
+    G->>F: Video/audio frames

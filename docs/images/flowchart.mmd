@@ -1,0 +1,8 @@
+flowchart TD
+    SDM["Google SDM API / Nest Cam"] -->|WebRTC 300s TTL| GO2RTC["go2rtc\nWebRTC-to-RTSP Bridge"]
+    GO2RTC -->|RTSP stream| FRIGATE["Frigate NVR"]
+    FRIGATE -->|V4L2M2M| V4L2["/dev/video11\n(tmpfs ring buffer)"]
+    FRIGATE -->|fMP4 10s segments| NFS["/recordings (7-day)\n/clips (30-day)\nQNAP NFSv4.1"]
+    FRIGATE -->|Events| MQTT["Mosquitto MQTT"]
+    MQTT -->|Notifications| HA["Home Assistant"]
+    MQTT -->|Alerts| TG["Telegram Alerts"]
