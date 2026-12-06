@@ -1,0 +1,68 @@
+# Cluster-ready Dokploy compose override for nest-cam-local-nvr.
+#
+# Merges with docker-compose.yml via:
+#   docker-compose -f docker-compose.yml -f docker-compose.cluster.yml up -d
+#
+# Attaches every service to the shared `dokploy-network` and applies
+# json-file log rotation (max-size: 10m, max-file: 3) for SD-card
+# longevity on the Raspberry Pi cluster node.
+
+services:
+  go2rtc:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  keepalive:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  frigate:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  mqtt:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  homeassistant:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  telegram-alerts:
+    networks:
+      - dokploy-network
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  dokploy-network:
+    name: dokploy-network
+    external: true
