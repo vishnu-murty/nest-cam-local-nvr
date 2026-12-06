@@ -1,46 +1,73 @@
-# Frigate configuration
-# Sanitized template — replace placeholder values with your own.
-
 mqtt:
-  host: 127.0.0.1
+  host: mqtt
   port: 1883
   topic_prefix: frigate
 
 detectors:
   cpu1:
     type: cpu
-    num_threads: 3
+    num_threads: 2
 
-camera:
-  nest_cam:
-    enabled: true
-    width: 1920
-    height: 1080
-    fps: 5
-    # TFLite CPU object detector at 5fps
+cameras:
+  living_room:
+    enabled: false
+    ffmpeg:
+      hwaccel_args: preset-rpi-64-h264
+      inputs:
+        - path: rtsp://go2rtc:8554/living_room
+          roles:
+            - detect
+            - record
     detect:
       enabled: true
-      detector: cpu1
-      width: 416
-      height: 416
-      labelmap:
+      width: 640
+      height: 360
+      fps: 3
+    objects:
+      track:
         - person
-        - vehicle
-    # V4L2M2M path /dev/video11
-    ffmpeg:
-      input_args: -hwaccel v4l2m2m -hwaccel_device /dev/video11 -f lavfi -i anullsrc -f rtsp -rtsp_transport tcp -i rtsp://go2rtc:8554/stream
-    # tmpfs ring buffer — writes to RAM (/tmp/cache), not SD card
-    recordings:
+        - car
+    record:
       enabled: true
-      path: /tmp/cache
-      retain:
-        days: 0   # ring buffer only; long-term storage handled by QNAP NFSv4.1
-      max_secs: 60
-    # fMP4 10s event clips on QNAP NFSv4.1 /clips (30-day retention)
-    clips:
-      max_secs: 10
-      retain:
-        days: 30   # retention enforced at QNAP NFS level
 
-ui:
-  timezone: America/New_York
+  entryway:
+    enabled: true
+    ffmpeg:
+      hwaccel_args: preset-rpi-64-h264
+      inputs:
+        - path: rtsp://go2rtc:8554/entryway
+          roles:
+            - detect
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+      fps: 3
+    objects:
+      track:
+        - person
+        - car
+    record:
+      enabled: true
+
+  kitchen:
+    enabled: false
+    ffmpeg:
+      hwaccel_args: preset-rpi-64-h264
+      inputs:
+        - path: rtsp://go2rtc:8554/kitchen
+          roles:
+            - detect
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+      fps: 3
+    objects:
+      track:
+        - person
+        - car
+    record:
+      enabled: true

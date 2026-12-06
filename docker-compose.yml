@@ -4,7 +4,7 @@ services:
     container_name: go2rtc
     restart: unless-stopped
     volumes:
-      - ./go2rtc.yaml:/go2rtc.yaml:ro
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
     ports:
       - "1985:1985"   # go2rtc API/UI
       - "8554:8554"   # RTSP loopback (rtsp://127.0.0.1:8554/nest_cam)
@@ -36,10 +36,10 @@ services:
     tmpfs:
       - /tmp/cache:rw,size=512m,uid=1000,gid=1000
     volumes:
-      - ./frigate.yml:/config/frigate.yml:ro
+      - ./frigate.yml:/config/config.yml:ro
       - /etc/localtime:/etc/localtime:ro
-      - ./media/recordings:/media/frigate/recordings:rw
-      - ./media/clips:/media/frigate/clips:rw
+      - /mnt/qnap/public/Nest_Camera/recordings:/media/frigate/recordings:rw
+      - /mnt/qnap/public/Nest_Camera/clips:/media/frigate/clips:rw
     environment:
       - FRIGATE_CONFIG=/config/frigate.yml
       - QNAP_NFS_ADDR=${QNAP_NFS_ADDR:-}
@@ -74,6 +74,7 @@ services:
   telegram-alerts:
     image: python:3.11-slim
     container_name: nest-telegram-alerts
+    network_mode: host
     restart: unless-stopped
     volumes:
       - ./scripts/telegram_person_alert.py:/app/telegram_person_alert.py:ro
@@ -82,7 +83,7 @@ services:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - MQTT_HOST=mqtt
-      - FRIGATE_URL=http://frigate:5000
+      - FRIGATE_URL=http://127.0.0.1:5000
     depends_on:
       - mqtt
       - frigate
