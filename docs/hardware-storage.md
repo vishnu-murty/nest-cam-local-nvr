@@ -42,3 +42,36 @@ QNAP_NFS_ADDR=<qnap-nas-ip>
 ```
 
 Mount options use `nfsvers=4.1`, `hard`, `intr`, and `_netdev` for resilience across reboots and network interruptions.
+
+## Cloudsetup Cluster (Node 1) — SD-Card Longevity Guardrails
+
+Target compute node: Node 1 (`pi4-256-8gb`, LAN `192.168.86.79`, Tailscale `100.74.159.69`), 8 GB RAM.
+
+### QNAP NFSv4.1 mount
+
+Persistent recordings live on QNAP TS-231P (`NAS135355`, `192.168.86.29`) exported as `/mnt/nas/frigate` and mounted via NFSv4.1. Offloading all long-term recording/clip writes to the NAS keeps continuous write churn off the Pi's microSD card.
+
+Verification (run on Node 1):
+- `showmount -e 192.168.86.29` lists the `/mnt/nas/frigate` export.
+- `mount | grep /mnt/nas/frigate` confirms the NFSv4.1 mount is active.
+- `touch /mnt/nas/frigate/.write-test` confirms the export is writable by the Frigate UID/GID.
+
+### tmpfs ring buffer
+
+Frigate's continuous ring buffer targets a RAM-backed `tmpfs` at `/tmp/cache` (256 MB on Node 1), sized via the container `tmpfs` mount, so high-frequency segment writes never wear the SD card. Retained clips and recordings are flushed from the ring buffer to the QNAP NFS share for long-term storage.
+
+Guardrail confirmation:
+- `/tmp/cache` is tmpfs (RAM-backed), not SD-backed storage.
+- Frigate `recordings.path` points to `/tmp/cache` (ring buffer, `retain.days: 0`).
+- Long-term retention (7-day recordings, 30-day clips) is enforced on the QNAP NFS share, not the SD card.
+
+### Monitoring Kiosk Telemetry Hook
+
+Health-check endpoints exposed on Node 1 for integration with the Homelab Kiosk API (`:3050`):
+
+| Service | Endpoint | Purpose |
+|---|---|---|
+| Frigate | `http://192.168.86.79:5000/api/version` | Frigate version/health |
+| go2rtc | `http://192.168.86.79:1985/api/streams` | Active stream status |
+
+These endpoints are reachable over both the LAN (`192.168.86.79`) and Tailscale (`100.74.159.69`) interfaces. The Kiosk API (`:3050`) can poll them to surface NVR stream health on the homelab dashboard.
